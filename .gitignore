@@ -89,6 +89,7 @@ yarn-error.log*
 data/
 postgres_data/
 timescaledb_data/
+backups/
 
 # Backtest artifacts
 artifacts/

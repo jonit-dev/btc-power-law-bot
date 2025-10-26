@@ -1,4 +1,4 @@
-.PHONY: help setup up down logs clean restart api-logs dashboard-logs db-logs test
+.PHONY: help setup up down logs clean restart api-logs dashboard-logs db-logs db-stats db-backup db-restore db-shell ingest test
 
 # Detect docker compose command
 DOCKER_COMPOSE := $(shell command -v docker-compose 2> /dev/null)
@@ -9,16 +9,30 @@ endif
 help:
 	@echo "BTC Trading Bot - Development Commands"
 	@echo ""
+	@echo "=== Service Management ==="
 	@echo "make setup       - Initial setup (copy .env.example to .env)"
 	@echo "make up          - Start all services"
 	@echo "make down        - Stop all services"
 	@echo "make restart     - Restart all services"
+	@echo "make clean       - Stop services and remove volumes"
+	@echo ""
+	@echo "=== Logs ==="
 	@echo "make logs        - View all logs"
 	@echo "make api-logs    - View API service logs"
 	@echo "make dashboard-logs - View dashboard logs"
 	@echo "make db-logs     - View database logs"
-	@echo "make clean       - Stop services and remove volumes"
-	@echo "make test        - Run tests (placeholder)"
+	@echo ""
+	@echo "=== Database ==="
+	@echo "make db-shell    - Open PostgreSQL shell"
+	@echo "make db-stats    - Show database statistics"
+	@echo "make db-backup   - Create database backup"
+	@echo "make db-restore  - Restore from backup (requires BACKUP_FILE=path)"
+	@echo ""
+	@echo "=== Data Ingestion ==="
+	@echo "make ingest      - Manually run data ingestion"
+	@echo ""
+	@echo "=== Testing ==="
+	@echo "make test        - Run tests (Milestone 2+)"
 	@echo ""
 
 setup:
@@ -64,3 +78,31 @@ clean:
 
 test:
 	@echo "Tests not yet implemented (Milestone 2+)"
+
+db-shell:
+	docker exec -it btc-bot-timescaledb psql -U postgres btc_bot
+
+db-stats:
+	$(DOCKER_COMPOSE) run --rm data-worker python cli.py stats
+
+db-backup:
+	@mkdir -p backups
+	@echo "Creating database backup..."
+	docker exec btc-bot-timescaledb pg_dump -U postgres btc_bot | \
+		gzip > backups/btc_bot_$(shell date +%Y%m%d_%H%M%S).sql.gz
+	@echo "Backup created in backups/ directory"
+
+db-restore:
+ifndef BACKUP_FILE
+	@echo "Error: BACKUP_FILE not specified"
+	@echo "Usage: make db-restore BACKUP_FILE=backups/btc_bot_YYYYMMDD_HHMMSS.sql.gz"
+	@exit 1
+endif
+	@echo "Restoring database from $(BACKUP_FILE)..."
+	@echo "WARNING: This will overwrite the current database!"
+	@read -p "Continue? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
+	gunzip -c $(BACKUP_FILE) | docker exec -i btc-bot-timescaledb psql -U postgres btc_bot
+	@echo "Restore complete"
+
+ingest:
+	$(DOCKER_COMPOSE) run --rm data-worker python cli.py ingest --days-back 365
