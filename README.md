@@ -1,0 +1,137 @@
+# BTC Trading Bot
+
+A local Bitcoin trading bot with backtesting and paper trading capabilities, built with FastAPI, TimescaleDB, and React.
+
+## Project Status
+
+**Current Milestone:** Milestone 0 - Project Setup ✓
+
+See [ROADMAP.md](ROADMAP.md) for full project timeline.
+
+## Architecture
+
+```
+btc-yield-bot/
+├── services/
+│   ├── api/              # FastAPI REST API
+│   ├── data-worker/      # Data ingestion service (Milestone 1)
+│   └── strategy-engine/  # Trading strategy engine (Milestone 2)
+├── dashboard/            # React dashboard (Vite)
+├── infra/
+│   └── timescaledb/      # Database initialization scripts
+└── docs/                 # Documentation
+```
+
+## Prerequisites
+
+- Docker & Docker Compose
+  - **WSL2 Users:** Enable WSL integration in Docker Desktop settings
+  - See: https://docs.docker.com/desktop/wsl/
+- Make (optional, for convenience commands)
+
+## Quick Start
+
+1. **Setup environment:**
+   ```bash
+   make setup
+   # or manually: cp .env.example .env
+   ```
+
+2. **Start all services:**
+   ```bash
+   make up
+   # or: docker-compose up -d
+   ```
+
+3. **Access services:**
+   - API: http://localhost:8000
+   - API Docs: http://localhost:8000/docs
+   - Dashboard: http://localhost:3000
+   - Database: localhost:5432
+
+4. **View logs:**
+   ```bash
+   make logs              # All services
+   make api-logs          # API only
+   make dashboard-logs    # Dashboard only
+   make db-logs           # Database only
+   ```
+
+## Development Commands
+
+```bash
+make help         # Show all available commands
+make up           # Start all services
+make down         # Stop all services
+make restart      # Restart all services
+make logs         # View logs
+make clean        # Stop and remove volumes
+```
+
+## Services
+
+### API (FastAPI)
+- Port: 8000
+- Health check: http://localhost:8000/health
+- Metrics: http://localhost:8000/metrics
+- Interactive docs: http://localhost:8000/docs
+
+### Dashboard (React + Vite)
+- Port: 3000
+- Hot reload enabled for development
+
+### TimescaleDB
+- Port: 5432
+- Database: btc_bot
+- User: postgres (configurable via .env)
+
+## Project Roadmap
+
+- [x] **Milestone 0:** Project Setup (Week 0.5)
+- [ ] **Milestone 1:** Data & Storage Foundation (Week 1-2)
+- [ ] **Milestone 2:** Strategy Engine & Backtester (Week 3-4)
+- [ ] **Milestone 3:** FastAPI Dashboard API (Week 5)
+- [ ] **Milestone 4:** React Dashboard (Week 6-7)
+- [ ] **Milestone 5:** Visualization & Analytics (Week 8)
+- [ ] **Milestone 6:** Paper Trading Loop (Week 9+)
+
+See [ROADMAP.md](ROADMAP.md) for detailed milestone breakdown.
+
+## Configuration
+
+Edit `.env` file to customize:
+- Database credentials
+- API keys
+- Service ports
+- Dashboard API URL
+
+## Troubleshooting
+
+**Services won't start:**
+```bash
+make clean
+make up
+```
+
+**Dashboard can't connect to API:**
+- Check VITE_API_URL in .env
+- Verify API is running: `curl http://localhost:8000/health`
+
+**Database connection issues:**
+- Wait for database to be healthy: `docker-compose ps`
+- Check logs: `make db-logs`
+
+## Testing
+
+```bash
+# Not yet implemented (Milestone 2+)
+make test
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines (to be created).
+
+## License
+
+MIT

@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  # TimescaleDB with extensions
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: btc-bot-timescaledb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-btc_bot}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./infra/timescaledb/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - btc-bot-network
+
+  # FastAPI service
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: btc-bot-api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@timescaledb:5432/${POSTGRES_DB:-btc_bot}
+      API_KEY: ${API_KEY:-dev-api-key-change-me}
+    ports:
+      - "8000:8000"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    volumes:
+      - ./services/api:/app
+    networks:
+      - btc-bot-network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # React Dashboard
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: btc-bot-dashboard
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    networks:
+      - btc-bot-network
+    command: npm run dev -- --host
+
+volumes:
+  timescaledb_data:
+
+networks:
+  btc-bot-network:
+    driver: bridge
